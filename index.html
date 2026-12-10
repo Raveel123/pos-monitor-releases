@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS Branches Monitor</title>
+<meta name="description" content="See which POS branches missed a closing, across all your Odoo 16 clients. Free download for Windows and Ubuntu.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1d1b20; --muted: #5f5b66; --plum: #714b67; --plum-deep: #553650; --teal: #1f5f6b;
+  --mist: #f5f4f7; --line: #e6e4ea;
+  --green: #1d6b3a; --green-soft: #dff2e4; --red: #b3261e; --red-soft: #fbe3e1;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font: 400 17px/1.6 "Instrument Sans", system-ui, sans-serif; color: var(--ink); background: #fff; }
+img { max-width: 100%; display: block; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(36px, 4.8vw, 56px); font-weight: 700; }
+h2 { font-size: clamp(28px, 3.2vw, 38px); font-weight: 700; }
+h3 { font-size: 21px; font-weight: 600; }
+a { color: var(--plum); }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 22px; }
+.brand { display: flex; align-items: center; gap: 12px; font: 600 18px var(--display); }
+.brand img { width: 34px; height: 34px; }
+header a { font-weight: 600; text-decoration: none; }
+
+.hero-bg { background:
+  radial-gradient(52% 60% at 82% 28%, #eee3ec 0%, transparent 70%),
+  radial-gradient(40% 55% at 62% 88%, #dcecee 0%, transparent 70%); }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding-top: 56px; padding-bottom: 88px; }
+.hero p { margin-top: 20px; max-width: 46ch; color: var(--muted); font-size: 19px; }
+.downloads { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 14px; border: 1.5px solid var(--plum); font-weight: 600; text-decoration: none; transition: background-color .15s, transform .1s; }
+.btn:active { transform: scale(.97); }
+.btn svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.btn.fill { background: var(--plum); color: #fff; }
+.btn.fill:hover { background: var(--plum-deep); }
+.btn.line { background: rgba(255,255,255,.7); color: var(--plum); }
+.btn.line:hover { background: #f4eef3; }
+.small { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+/* the closing grid: the one moving thing on the page */
+.ledger { background: rgba(255,255,255,.62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid #fff; border-radius: 24px; padding: 26px; box-shadow: 0 30px 60px -30px rgba(85,54,80,.35); }
+.ledger table { width: 100%; border-collapse: separate; border-spacing: 5px; table-layout: fixed; }
+.ledger th { font-weight: 600; font-size: 13px; color: var(--muted); text-align: center; }
+.ledger thead th:first-child { width: 31%; }
+.ledger th[scope="row"] { text-align: left; color: var(--ink); font-size: 14px; line-height: 1.25; }
+.ledger td { height: 38px; border-radius: 9px; text-align: center; font-weight: 600; background: var(--green-soft); color: var(--green); }
+.ledger td.miss { background: var(--red-soft); color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
+.ledger figcaption { margin-top: 14px; font-size: 15px; display: flex; gap: 10px; align-items: baseline; }
+.ledger figcaption b { color: var(--red); }
+@media (prefers-reduced-motion: no-preference) {
+  .ledger td { animation: stamp .3s ease-out both; animation-delay: calc(var(--d) * 90ms + 250ms); }
+  @keyframes stamp { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+}
+
+section { padding-top: 88px; padding-bottom: 88px; }
+.band { background: var(--mist); }
+.lead { color: var(--muted); margin-top: 12px; max-width: 62ch; }
+
+.track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-top: 36px; border-radius: 18px; border: 1px solid var(--line); background: #fff; box-shadow: 0 30px 60px -40px rgba(29,27,32,.45); }
+.track::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: start; }
+.slide img { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+.controls { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+.controls p { flex: 1; min-height: 3.2em; }
+.controls button { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; display: grid; place-items: center; }
+.controls button:hover { border-color: var(--plum); color: var(--plum); }
+.controls button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.dots { display: flex; justify-content: center; gap: 4px; }
+.dots button { width: 28px; height: 28px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.dots button::before { content: ""; width: 9px; height: 9px; border-radius: 9px; background: #cbc7d1; transition: width .2s; }
+.dots button[aria-current="true"]::before { width: 24px; background: var(--plum); }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 56px; margin-top: 40px; }
+.facts p { color: var(--muted); margin-top: 6px; max-width: 48ch; }
+
+.install { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; }
+.os { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.os ol { margin: 16px 0 24px 20px; flex: 1; }
+.os li { margin-bottom: 8px; padding-left: 4px; }
+pre { margin-top: 8px; background: var(--mist); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
+
+footer { padding-top: 32px; padding-bottom: 48px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding-top: 24px; padding-bottom: 56px; }
+  .facts, .install { grid-template-columns: 1fr; }
+  section { padding-top: 64px; padding-bottom: 64px; }
+  .ledger { padding: 16px; }
+  .ledger table { border-spacing: 3px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="win" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.500h-9.500zM3 12.5h7.500v7.1L3 18.500zM11.500 12.500H21V21l-9.500-1.300z"/></symbol>
+  <symbol id="ubu" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3.200a4.800 4.800 0 1 1 0 9.600 4.800 4.800 0 0 1 0-9.600z"/><circle cx="4" cy="12" r="2.600" stroke="#fff"/><circle cx="16" cy="5.100" r="2.600" stroke="#fff"/><circle cx="16" cy="18.900" r="2.600" stroke="#fff"/></symbol>
+</svg>
+
+<div class="hero-bg">
+  <header class="wrap">
+    <div class="brand"><img src="icon.svg" alt=""> POS Branches Monitor</div>
+    <a href="#install">Download</a>
+  </header>
+
+  <main class="wrap hero">
+    <div>
+      <h1>Know which branch didn’t close.</h1>
+      <p>Every Odoo 16 client and every POS branch on one screen: missed cash and span closings, gaps in branch setup, and ZATCA status.</p>
+      <div class="downloads">
+        <a class="btn fill" href="https://github.com/Raveel123/pos-monitor-releases/releases/latest/download/pos-monitor.exe"><svg><use href="#win"/></svg>Download for Windows</a>
+        <a class="btn line" href="https://github.com/Raveel123/pos-monitor-releases/releases/latest/download/pos-monitor-linux"><svg><use href="#ubu"/></svg>Download for Ubuntu</a>
+      </div>
+      <div class="small">One file, about 115 MB. 64-bit Windows or Ubuntu. Nothing to install.</div>
+    </div>
+
+    <figure class="ledger">
+      <table aria-label="Example: cash closings for three branches over seven days. One is missing at Harbour Mall on 9 October.">
+        <thead><tr><th></th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">10</th><th scope="col">11</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Downtown</th><td style="--d:0">✓</td><td style="--d:1">✓</td><td style="--d:2">✓</td><td style="--d:3">✓</td><td style="--d:4">✓</td><td style="--d:5">✓</td><td style="--d:6">✓</td></tr>
+          <tr><th scope="row">Airport Road</th><td style="--d:1">✓</td><td style="--d:2">✓</td><td style="--d:3">✓</td><td style="--d:4">✓</td><td style="--d:5">✓</td><td style="--d:6">✓</td><td style="--d:7">✓</td></tr>
+          <tr><th scope="row">Harbour Mall</th><td style="--d:2">✓</td><td style="--d:3">✓</td><td style="--d:4">✓</td><td style="--d:5">✓</td><td class="miss" style="--d:14">✗</td><td style="--d:7">✓</td><td style="--d:8">✓</td></tr>
+        </tbody>
+      </table>
+      <figcaption><b>✗</b> Harbour Mall, 9 October: cash closing not made.</figcaption>
+    </figure>
+  </main>
+</div>
+
+<section class="band" aria-labelledby="screens">
+  <div class="wrap">
+    <h2 id="screens">What you see</h2>
+    <p class="lead">Screens from the app, filled with made-up demo data.</p>
+    <div class="track" id="track" tabindex="0" aria-label="Screenshots, use the arrow keys to move">
+      <div class="slide" data-text="The month at a glance: new branches, orders, closings not made, and what needs attention."><img src="shots/1.png" width="1440" height="900" alt="Dashboard with monthly totals and a list of branches that have not closed"></div>
+      <div class="slide" data-text="Day by day: a tick for each closing made, a red cross where a branch sold but did not close."><img src="shots/2.png" width="1440" height="900" loading="lazy" alt="Grid of cash and span closings for each branch and day"></div>
+      <div class="slide" data-text="Branch by branch: orders, closings, users and closing status, with missing setup details above."><img src="shots/3.png" width="1440" height="900" loading="lazy" alt="Branch setup table and branch by branch figures"></div>
+      <div class="slide" data-text="Click any number to see the records behind it. Missing closings come first, in red."><img src="shots/4.png" width="1440" height="900" loading="lazy" alt="List of cash closings with the missing ones highlighted"></div>
+      <div class="slide" data-text="A separate ZATCA page: approved, reported and missing details for each branch."><img src="shots/5.png" width="1440" height="900" loading="lazy" alt="ZATCA status bar and table per branch"></div>
+    </div>
+    <div class="controls">
+      <p id="caption" aria-live="polite">The month at a glance: new branches, orders, closings not made, and what needs attention.</p>
+      <button type="button" id="prev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button type="button" id="next" aria-label="Next screenshot"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="does">
+  <h2 id="does">Made for checking many clients quickly</h2>
+  <div class="facts">
+    <div><h3>All clients in one window</h3><p>Add them one at a time or import a list from Excel. It shows the last saved numbers at once, then refreshes in the background.</p></div>
+    <div><h3>Closings, checked per day</h3><p>A cash closing for every cash box that took orders, and a span closing for each day. A business day runs until 5:00 AM.</p></div>
+    <div><h3>Reports for managers</h3><p>Export a password-locked web page or an Excel file. Whoever receives it does not need a login.</p></div>
+    <div><h3>Updates from inside the app</h3><p>Press Check for updates in Settings. If a new version gives you trouble, Go back returns to the one before.</p></div>
+  </div>
+</section>
+
+<section class="band" id="install" aria-labelledby="get">
+  <div class="wrap">
+    <h2 id="get">Download and start</h2>
+    <p class="lead">Put the file in an ordinary folder such as Documents. It keeps its data beside itself.</p>
+    <div class="install">
+      <div class="os">
+        <h3>Windows</h3>
+        <ol>
+          <li>Download the file and move it to your folder.</li>
+          <li>Double-click it.</li>
+          <li>If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</li>
+        </ol>
+        <a class="btn fill" href="https://github.com/Raveel123/pos-monitor-releases/releases/latest/download/pos-monitor.exe"><svg><use href="#win"/></svg>Download for Windows</a>
+      </div>
+      <div class="os">
+        <h3>Ubuntu</h3>
+        <ol>
+          <li>Download the file and move it to your folder.</li>
+          <li>Open a terminal in that folder.</li>
+          <li>Run these two commands:<pre>chmod +x pos-monitor-linux
+./pos-monitor-linux</pre></li>
+        </ol>
+        <a class="btn fill" href="https://github.com/Raveel123/pos-monitor-releases/releases/latest/download/pos-monitor-linux"><svg><use href="#ubu"/></svg>Download for Ubuntu</a>
+      </div>
+    </div>
+    <p class="lead">The app opens in its own window with Google Chrome or Microsoft Edge, or in your usual browser if you have neither. On first run, choose a password or PIN, then add your clients.</p>
+  </div>
+</section>
+
+<footer class="wrap">
+  <span>© 2026 Raveel Abdullah. All rights reserved.</span>
+  <a href="https://github.com/Raveel123/pos-monitor-releases/releases">All versions</a>
+</footer>
+
+<script>
+const track = document.getElementById("track"), dots = document.getElementById("dots"), caption = document.getElementById("caption");
+const slides = [...track.children];
+// Clamped: just after a resize the old scroll position can point past the last slide.
+const index = () => Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth) || 0);
+const go = (i) => track.scrollTo({ left: ((i + slides.length) % slides.length) * track.clientWidth });
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) track.style.scrollBehavior = "smooth";
+slides.forEach((_, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.setAttribute("aria-label", `Screenshot ${i + 1}`);
+  b.onclick = () => go(i);
+  dots.append(b);
+});
+const mark = () => {
+  const i = index();
+  caption.textContent = slides[i].dataset.text;
+  [...dots.children].forEach((d, n) => d.setAttribute("aria-current", n === i));
+};
+document.getElementById("prev").onclick = () => go(index() - 1);
+document.getElementById("next").onclick = () => go(index() + 1);
+track.addEventListener("keydown", (e) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (step) { e.preventDefault(); go(index() + step); }
+});
+track.addEventListener("scroll", mark, { passive: true });
+addEventListener("resize", mark);
+mark();
+</script>
+</body>
+</html>
